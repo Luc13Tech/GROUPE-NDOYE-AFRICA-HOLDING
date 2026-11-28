@@ -1,6 +1,6 @@
 // GNAH Service Worker — Network First Strategy
-const CACHE_NAME = 'gnah-v26';
-const STATIC_CACHE = 'gnah-static-v26';
+const CACHE_NAME = 'gnah-v27';
+const STATIC_CACHE = 'gnah-static-v27';
 
 const STATIC_ASSETS = [
   '/Images/logo/gnah-logo.png',
@@ -40,6 +40,9 @@ self.addEventListener('fetch', (event) => {
   
   // Skip non-same-origin
   if (url.origin !== self.location.origin) return;
+
+  // VIDÉOS — servies directement par le réseau (requêtes partielles, défilement fluide)
+  if (/\.(mp4|webm|mov)$/.test(url.pathname)) return;
   
   // IMAGES — Cache first (they don't change often)
   if (/\.(png|jpg|jpeg|gif|webp|svg|ico)$/.test(url.pathname)) {

@@ -1222,3 +1222,214 @@ a.ads__card:hover img {
     transform: none;
   }
 }
+
+/* ── Vidéo pilotée par le défilement (accueil) ───────────────────────── */
+.svid {
+  position: relative;
+  height: 300vh;
+  background: var(--ink);
+  overflow-x: clip;
+}
+
+.svid__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  overflow: clip;
+  color: var(--ivory);
+}
+
+.svid__backdrop {
+  position: absolute;
+  inset: -8%;
+  background-size: cover;
+  background-position: center;
+  filter: blur(34px) saturate(1.1);
+  transform: scale(1.12);
+}
+
+.svid__backdrop canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.svid__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 62% 50%, rgba(32,31,29,.25) 0%, rgba(32,31,29,.72) 70%),
+    linear-gradient(90deg, rgba(32,31,29,.82) 0%, rgba(32,31,29,.35) 55%, rgba(32,31,29,.5) 100%);
+}
+
+.svid__layout {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  max-width: var(--maxw);
+  margin: 0 auto;
+  padding: calc(var(--nav-h) + 24px) var(--gutter) 64px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(32px, 5vw, 96px);
+}
+
+.svid__text {
+  max-width: 34rem;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.svid__text .eyebrow {
+  margin-bottom: 18px;
+  color: var(--champagne-light);
+}
+
+.svid__title {
+  margin: 0;
+  font-size: clamp(2.4rem, 5vw, 4.6rem);
+  line-height: 1.04;
+  color: var(--ivory);
+}
+
+.svid__scene {
+  perspective: 1600px;
+  perspective-origin: 50% 40%;
+}
+
+.svid__frame {
+  position: relative;
+  height: min(76vh, 760px);
+  aspect-ratio: 9 / 16;
+  border-radius: 22px;
+  overflow: hidden;
+  background: #11100f;
+  box-shadow:
+    0 0 0 1px rgba(222,201,157,.45),
+    0 0 0 8px rgba(247,244,238,.06),
+    0 60px 120px rgba(0,0,0,.55);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.svid__frame video {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  display: block;
+  object-fit: cover;
+}
+
+.svid__glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(125deg, rgba(255,255,255,.14) 0%, rgba(255,255,255,0) 38%);
+}
+
+.svid__hint {
+  position: absolute;
+  left: 50%;
+  bottom: 30px;
+  z-index: 2;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  font-size: .72rem;
+  letter-spacing: .28em;
+  text-transform: uppercase;
+  color: rgba(247,244,238,.78);
+  pointer-events: none;
+}
+
+.svid__hint i {
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(180deg, var(--champagne-light), rgba(222,201,157,0));
+  animation: svidHint 1.8s var(--ease) infinite;
+  transform-origin: top;
+}
+
+@keyframes svidHint {
+  0% { transform: scaleY(0); opacity: 1; }
+  70% { transform: scaleY(1); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 0; }
+}
+
+.svid__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  height: 3px;
+  background: rgba(247,244,238,.1);
+}
+
+.svid__bar span {
+  display: block;
+  height: 100%;
+  background: var(--champagne);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+@media (max-width: 899px) {
+  .svid { height: 260vh; }
+
+  .svid__layout {
+    display: block;
+    padding: 0;
+    max-width: none;
+  }
+
+  .svid__scene {
+    position: absolute;
+    inset: 0;
+    perspective: 1200px;
+  }
+
+  .svid__frame {
+    height: 100%;
+    width: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .svid__glare { display: none; }
+
+  .svid__shade {
+    z-index: 1;
+    background: linear-gradient(0deg, rgba(32,31,29,.88) 0%, rgba(32,31,29,.2) 45%, rgba(32,31,29,0) 70%);
+  }
+
+  .svid__layout { position: absolute; inset: 0; z-index: auto; }
+
+  .svid__text {
+    position: absolute;
+    left: var(--gutter);
+    right: var(--gutter);
+    bottom: 96px;
+    z-index: 2;
+  }
+
+  .svid__title { font-size: clamp(2rem, 9vw, 3rem); }
+}
+
+.svid--static { height: auto; padding: clamp(48px, 8vw, 96px) var(--gutter); }
+
+.svid__static {
+  max-width: 420px;
+  margin: 0 auto;
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+.svid__static video { width: 100%; display: block; }

@@ -10,6 +10,7 @@ import Hero from '../components/home/Hero';
 import AdsCarousel from '../components/home/AdsCarousel';
 import VillaCube from '../components/home/VillaCube';
 import ServiceScenes from '../components/home/ServiceScenes';
+import ScrollVideo from '../components/home/ScrollVideo';
 
 import './home.css';
 
@@ -121,6 +122,7 @@ export default function Home() {
   return (
     <>
       <Hero />
+      <ScrollVideo />
       <AdsCarousel />
 
       <section className="section">
