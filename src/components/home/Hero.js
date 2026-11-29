@@ -5,9 +5,9 @@ import useInView from '../../hooks/useInView';
 import { useContent } from '../../services/ContentProvider';
 import { makeTl, pick } from '../../utils/i18n';
 
-// Images principales de l'accueil : fichiers déposés dans public/Images/accueil/ (aucune image de substitution).
-export const HERO_IMAGES = ['/Images/accueil/hero-1.jpg', '/Images/accueil/hero-2.jpg'];
-const SLIDE_MS = 7000;
+// Vidéo d'arrière-plan de l'accueil : lecture automatique, muette, en boucle, sans commandes.
+const HERO_VIDEO = '/videos/hero-villa.mp4';
+const HERO_POSTER = '/Images/accueil/hero-video-poster.jpg';
 
 const prefersReducedMotion = () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -49,32 +49,35 @@ export default function Hero() {
   const { STATS, TAGLINE, SUBTITLE } = useContent();
   const tl = makeTl(lang);
   const mediaRef = useRef(null);
-  const [ready, setReady] = useState([]);
-  const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const videoRef = useRef(null);
 
-  // On n'affiche que les images réellement présentes, dans l'ordre prévu.
+  // Lecture automatique en boucle. Muet obligatoire pour que les navigateurs (iPhone compris) l'acceptent.
   useEffect(() => {
-    let alive = true;
-    const found = {};
-    HERO_IMAGES.forEach((src) => {
-      const img = new window.Image();
-      img.onload = () => {
-        found[src] = true;
-        if (alive) setReady(HERO_IMAGES.filter((s) => found[s]));
-      };
-      img.src = src;
-    });
+    const video = videoRef.current;
+    if (!video) return undefined;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.setAttribute('muted', '');
+    if (prefersReducedMotion()) {
+      video.pause();
+      return undefined;
+    }
+    const start = () => {
+      const p = video.play();
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    };
+    // Si le navigateur l'a mise en pause (onglet caché, économie d'énergie), elle repart toute seule.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible' && video.paused) start();
+    };
+    start();
+    video.addEventListener('canplay', start, { once: true });
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
-      alive = false;
+      video.removeEventListener('canplay', start);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, []);
-
-  useEffect(() => {
-    if (ready.length < 2 || paused || prefersReducedMotion()) return undefined;
-    const t = setTimeout(() => setActive((a) => (a + 1) % ready.length), SLIDE_MS);
-    return () => clearTimeout(t);
-  }, [ready.length, active, paused]);
 
   // Parallaxe doux : le fond défile plus lentement que la page.
   useEffect(() => {
@@ -98,9 +101,20 @@ export default function Hero() {
   return (
     <section className="hero on-dark" aria-label="Groupe Ndoye Africa Holding">
       <div className="hero__media" ref={mediaRef} aria-hidden="true">
-        {ready.map((src, i) => (
-          <div key={src} className={`hero__layer${i === active ? ' is-on' : ''}`} style={{ backgroundImage: `url(${src})` }} />
-        ))}
+        <video
+          ref={videoRef}
+          className="hero__video"
+          src={HERO_VIDEO}
+          poster={HERO_POSTER}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          controlsList="nodownload nofullscreen noremoteplayback"
+          tabIndex={-1}
+        />
       </div>
 
       <div className="hero__cube" aria-hidden="true">
@@ -135,14 +149,6 @@ export default function Hero() {
             {tl('Prendre contact', 'Get in touch', 'Contáctenos', 'Kontakt aufnehmen', '联系我们')}
           </Link>
         </div>
-        {ready.length > 1 && (
-          <div className="hero__pager" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
-            <span>{String(active + 1).padStart(2, '0')} / {String(ready.length).padStart(2, '0')}</span>
-            {ready.map((src, i) => (
-              <button key={src} type="button" className={i === active ? 'is-on' : ''} aria-label={`${i + 1}`} onClick={() => setActive(i)} />
-            ))}
-          </div>
-        )}
       </div>
 
       <div className="container">
