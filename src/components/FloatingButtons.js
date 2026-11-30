@@ -1,151 +1,75 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useLang } from '../hooks/useLang';
 import { useContent } from '../services/ContentProvider';
+import { getAssistantEntries } from '../services/api';
+import { ASSISTANT_KB } from '../data/assistant';
+import { fillTemplate, findAnswer, prepare } from '../utils/assistantEngine';
 
-// Knowledge base
-const KB = {
-  fr: {
-    greet: ["Bonjour ! Je suis l'assistant intelligent de Groupe Ndoye Africa Holding. Je peux vous informer sur notre entreprise, la Résidence Moderne, nos services, partenariats ou opportunités d'investissement en Afrique. Comment puis-je vous aider ?"],
-    company: "Groupe Ndoye Africa Holding (G.N.A.H) est une société présente depuis 2015, spécialisée dans le développement et la structuration de projets, l'infrastructure publique, l'agriculture, la construction et l'immobilier. Siège social : Almadies, Dakar, Sénégal. Nous avons plus de 10 ans d'expérience, 6 partenaires mondiaux (Turquie, Chine, Russie, USA, Malaisie, Royaume-Uni) et opérons dans 11 pays africains.",
-    history: "G.N.A.H existe depuis 2015. En 10 ans, nous avons bâti un réseau de partenaires dans 6 pays et développé des projets majeurs dans 11 pays africains : Sénégal, Côte d'Ivoire, Nigeria, Gabon, Ghana et plus. En 2025, nous célébrons 10 ans d'excellence.",
-    yayedia: "La Résidence Moderne est notre projet phare : 300 villas haut standing en Région de Thiès, Sénégal. Chaque villa est sur un terrain de 225 m². Nous proposons 4 types de villas : F3 Économique (surface bâtie 83 m²), F4 Plein Pied Moyen Standing (106 m²), F4 Duplex Haut Standing (232 m²), et F5 Très Haut Standing (340 m²). La cité intègre complexe sportif, terrain omnisports, espace enfants, mosquée, centre commercial et district sanitaire.",
-    f3: "La Villa F3 Économique : terrain 225 m², surface bâtie 83 m². Composition : chambre enfant (12,50 m²), chambre parentale (15,65 m²), cuisine ouverte (15,21 m²), salon (20,92 m²), SDB parents (3 m²), SDB enfant (2,35 m²), toilette visiteur (2 m²). Architecture Open Space élégant, circulation fluide.",
-    f4pp: "La Villa F4 Plein Pied Moyen Standing : terrain 225 m², surface bâtie 106 m². Composition : chambre enfant (12,29 m²), chambre parentale (15,65 m²), chambre ami (8,27 m²), cuisine (15,21 m²), salon double hauteur (20,92 m²), SDB parents, SDB enfant, SDB ami, toilette visiteur. Open Space élégant, réduction consommation énergétique.",
-    f4duplex: "La Villa F4 Duplex Haut Standing : terrain 225 m², surface bâtie 232 m², sur 2 niveaux. RDC : chambre ami (18,24 m²), SDB ami (2,85 m²), cuisine (13,98 m²), salon (58,80 m²), toilette visiteur (2 m²). Étage : chambre enfant (18,24 m²), SDB enfant (2,85 m²), chambre parentale (15,96 m²), SDB parents (4 m²), terrasse (40 m²). Grandes baies vitrées, luminosité optimale.",
-    f5: "La Villa F5 Très Haut Standing : terrain 225 m², surface bâtie 340 m². RDC : chambre ami (18,24 m²), cuisine (13,98 m²), salon (58,80 m²), SDB parents + Dressing (4,20 m² + 4 m²). Étage/Terrasse : Master Room (20 m²), 2 chambres enfants, SDB, terrasse principale (66,52 m²) avec barbecue et cuisine africaine, terrasse secondaire (13,98 m²). Marbre Calacatta, matériaux nobles, choix de couleur unique pour le client.",
-    architecture: "Notre philosophie architecturale repose sur 3 piliers : Optimisation fonctionnelle, Fluidité des circulations, Valorisation de la lumière naturelle. Architecture Tropicale Contemporaine. Un espace de vie ouvert augmente la perception de surface jusqu'à +20% visuellement. Matériaux nobles : bois massif, pierre naturelle, marbre Calacatta, grandes baies vitrées.",
-    amenities: "La Résidence Moderne propose : complexe sportif moderne, terrain omnisports (football, basketball, handball), espace jeux enfants sécurisé, mosquée, centre commercial de proximité, district sanitaire. Éclairage 100% solaire, réseau d'assainissement complet (tout-à-l'égout), gestion professionnelle des déchets avec station de recyclage.",
-    lotissement: "Le lotissement de la Résidence Moderne : parcelles de 225 m², voirie intelligente (routes larges et parfaitement tracées), éclairage solaire performant (sécurité 24h/24), réseau d'assainissement intégré, gestion des déchets structurée. Ce n'est pas seulement un ensemble de parcelles, c'est un projet urbain structuré.",
-    services: "Nos 6 services principaux : 1) Gestion Immobilière — administration complète de vos biens. 2) Développement de Projets — de la conception à la réalisation. 3) Structuration Financière — montages adaptés privés/publics. 4) Infrastructure Publique — routes, ponts, ports. 5) Agriculture & Technologie — systèmes automatisés. 6) Énergie Renouvelable — solaire, éolien, hydrogène.",
-    partners: "Nos partenaires mondiaux : Turquie (immobilier, infrastructure, 50+ ans expérience, partenaires commerciaux), Chine (routes, mines, infrastructure), Russie (énergies renouvelables), USA (ports autonomes, ouvrages d'art), Malaisie (agriculture, projets d'État), Royaume-Uni (levée de fonds, banques d'investissement). Partenaires africains dans 11 pays.",
-    invest: "Capacité d'investissement de nos partenaires : Projets d'État de $50M à $6 milliards, Projets Public/Privé de $30M à $450M, Projets Privés de $3M à $20M. Opérations en cours : Port lagunaire Dabou (Côte d'Ivoire, $1,7 Mrd, BOT), Autoroute Abuja-Lagos 467km (Nigeria, $5,7 Mrd, BOT), Programme Eden (Côte d'Ivoire, $700M), Centre réinsertion (Gabon, $70M), Projets privés (Côte d'Ivoire, $20M).",
-    africa: "L'Afrique représente 23% de la surface planète, 24,3% terres agricoles mondiales, 90% réserves mondiales platine, 30% ressources solaires mondiales. L'Afrique est à la fois le futur grenier et la future usine du monde. C'est pourquoi GNAH investit massivement sur ce continent exceptionnel.",
-    price: "Pour les prix détaillés de la Résidence Moderne, contactez-nous sur WhatsApp au +221 77 939 84 84. Notre équipe vous enverra une offre personnalisée selon le type de villa (F3, F4 Plein Pied, F4 Duplex ou F5 Haut Standing).",
-    reservation: "Pour réserver votre villa : rendez-vous dans la section 'Projets' du site et remplissez le formulaire de réservation. Votre demande sera transmise directement via WhatsApp. Vous pouvez aussi nous appeler au +221 33 838 43 50 (fixe).",
-    contact: "Téléphone fixe : +221 33 838 43 50. WhatsApp : +221 77 939 84 84. Email : groupendoyeafricaholding@gmail.com. Bureau : Almadies, Dakar, Sénégal. Notre équipe vous répond rapidement.",
-    immo: "L'immobilier est un investissement sûr et rentable à long terme. Au Sénégal, le marché immobilier connaît une forte croissance. La Résidence Moderne offre des villas haut standing sur 225 m² avec toutes les commodités d'une ville moderne — un investissement idéal pour votre famille et votre avenir.",
-    offsite: "Cette question semble dépasser le cadre de nos activités immobilières et de développement. Je vous invite à nous contacter directement sur WhatsApp au +221 77 939 84 84. Notre équipe sera ravie de vous orienter.",
-    thanks: "Merci pour votre confiance ! Chez Groupe Ndoye Africa Holding, nous mettons tout en œuvre pour vous offrir un service exceptionnel. N'hésitez pas si vous avez d'autres questions.",
+// Assistant GNAH : fiches questions/réponses gérées dans l'administration (rubrique « Assistant »),
+// choisies dans le navigateur par le moteur de recherche (aucune clé API, aucun coût par question).
+// Sans connexion à l'API, la copie intégrée au site prend le relais.
+
+const T = {
+  title: { fr: 'Assistant GNAH', en: 'GNAH Assistant', es: 'Asistente GNAH', de: 'GNAH-Assistent', zh: 'GNAH 助手' },
+  online: { fr: 'En ligne', en: 'Online', es: 'En línea', de: 'Online', zh: '在线' },
+  ph: { fr: 'Posez votre question…', en: 'Ask your question…', es: 'Haga su pregunta…', de: 'Ihre Frage…', zh: '请输入您的问题…' },
+  greet: {
+    fr: "Bonjour ! Je suis l'assistant de **Groupe Ndoye Africa Holding**. Posez-moi vos questions sur la Résidence Moderne, nos villas, nos services, l'investissement, la plateforme ou l'immobilier au Sénégal.",
+    en: "Hello! I am the **Groupe Ndoye Africa Holding** assistant. Ask me about the Modern Residence, our villas, our services, investment, the platform or real estate in Senegal.",
+    es: "¡Hola! Soy el asistente de **Groupe Ndoye Africa Holding**. Pregúnteme sobre la Residencia Moderna, nuestras villas, nuestros servicios, la inversión, la plataforma o el sector inmobiliario en Senegal.",
+    de: "Hallo! Ich bin der Assistent von **Groupe Ndoye Africa Holding**. Fragen Sie mich zur Modernen Residenz, unseren Villen, Leistungen, Investitionen, der Plattform oder zu Immobilien im Senegal.",
+    zh: "您好！我是 **Groupe Ndoye Africa Holding** 的助手。您可以咨询现代住宅、别墅、我们的服务、投资、平台或塞内加尔房地产相关问题。",
   },
-  zh: {
-    greet: ["您好！我是Groupe Ndoye Africa Holding的智能助手。我可以为您介绍我们的公司、现代住宅、我们的服务、合作伙伴关系或在非洲的投资机会。请问有什么可以帮到您？"],
-    company: "Groupe Ndoye Africa Holding（G.N.A.H）自2015年以来一直活跃于市场，专注于项目开发与结构化、公共基础设施、农业、建筑和房地产。总部：塞内加尔巴奥巴布城。超过10年经验，7个全球合作伙伴，在11个非洲国家运营。",
-    yayedia: "现代住宅是我们的旗舰项目：在塞内加尔蒂耶斯地区建造300栋高档别墅。每栋别墅占地225平方米。我们提供4种别墅类型：F3经济型（83平米）、F4平层中档（106平米）、F4复式高档（232平米）和F5豪华型（340平米）。",
-    f3: "F3经济型别墅：占地225平米，建筑面积83平米。配置：儿童卧室（12.50平米）、主卧室（15.65平米）、开放式厨房（15.21平米）、客厅（20.92平米）。优雅的开放式建筑，热带花园。",
-    f4pp: "F4平层中档别墅：占地225平米，建筑面积106平米。壮观的双层挑高客厅，3间带私人浴室的套房，现代风格外立面。",
-    f4duplex: "F4复式高档别墅：占地225平米，建筑面积232平米。一楼：客房、厨房、58.80平米客厅。二楼：卧室、40平米全景露台。",
-    f5: "F5豪华别墅：占地225平米，建筑面积340平米。卡拉卡塔大理石全覆盖，66.52平米露台含BBQ和非洲厨房，带更衣室的豪华主套房。",
-    services: "我们的服务包括：1) 房产管理；2) 项目开发；3) 金融结构；4) 公共基础设施；5) 农业与技术；6) 可再生能源。",
-    partners: "我们拥有7个全球合作伙伴：土耳其（房地产与建筑）、中国（道路项目与矿业）、俄罗斯（可再生能源）、美国（港口与土木工程）、马来西亚（现代农业）、英国（投资银行）、印度（运输与物流）。",
-    invest: "GNAH可处理300万至60亿美元的投资。我们承接私人项目（300万-2000万美元）、公私合营项目（3000万-4.5亿美元）和国家项目（5000万-60亿美元）。",
-    africa: "非洲占地球表面积的23%，全球农业用地的24.3%，全球铂储量的90%，以及全球太阳能资源的30%。GNAH在这片卓越的大陆上大力投资。",
-    contact: "联系我们：座机：+221 33 838 43 50 | WhatsApp：+221 77 939 84 84 | 邮箱：groupendoyeafricaholding@gmail.com | 地址：塞内加尔达喀尔阿尔马迪",
-    thanks: "感谢您对Groupe Ndoye Africa Holding的关注！欢迎随时通过WhatsApp联系我们，我们每周7天都为您服务。",
-    price: "如需了解现代住宅别墅的价格信息，请直接通过WhatsApp联系我们：+221 77 939 84 84，我们的顾问将为您提供个性化报价。",
-    reservation: "如需预订现代住宅的别墅，请通过WhatsApp联系我们：+221 77 939 84 84，我们将逐步指导您完成预订流程。",
-    architecture: "我们的别墅遵循当代热带建筑理念。开放式设计在视觉上增加了+20%的空间感知。三大建筑支柱：功能优化、流畅动线和自然光利用。",
-    amenities: "现代住宅包含：现代体育综合体（足球、篮球、手球）、儿童游乐区、清真寺、购物中心和医疗区。",
-    lotissement: "现代住宅开发区配备：24/7太阳能照明、完整排污网络、专用回收站和智能宽阔道路。",
-    immo: "GNAH在塞内加尔开发现代住宅（300栋豪华别墅），并管理伊甸园计划等项目（科特迪瓦，7亿美元）。",
-    offsite: "GNAH运营多个重大项目：达布湖港（17亿美元，科特迪瓦）、阿布贾-拉各斯高速公路（57亿美元，尼日利亚）、伊甸园住房计划（7亿美元）等。",
+  notFound: {
+    fr: "Je n'ai pas trouvé de réponse précise à cette question. Essayez de la reformuler, choisissez une suggestion ci-dessous, ou posez-la directement à un conseiller sur [WhatsApp]({{wa}}) ou au **{{fixe}}**.",
+    en: "I couldn't find a precise answer to that question. Try rephrasing it, pick a suggestion below, or ask an advisor directly on [WhatsApp]({{wa}}) or at **{{fixe}}**.",
+    es: "No encontré una respuesta precisa a esta pregunta. Intente reformularla, elija una sugerencia o pregunte directamente a un asesor por [WhatsApp]({{wa}}) o al **{{fixe}}**.",
+    de: "Ich habe keine genaue Antwort auf diese Frage gefunden. Formulieren Sie sie anders, wählen Sie einen Vorschlag oder fragen Sie direkt einen Berater auf [WhatsApp]({{wa}}) oder unter **{{fixe}}**.",
+    zh: "没有找到这个问题的准确答案。请换一种说法，选择下方的建议，或直接通过 [WhatsApp]({{wa}}) 或拨打 **{{fixe}}** 咨询顾问。",
   },
-  en: {
-    greet: ["Hello! I am the intelligent assistant of Groupe Ndoye Africa Holding. I can inform you about our company, Modern Residence, our services, partnerships or investment opportunities in Africa. How can I help you?"],
-    company: "Groupe Ndoye Africa Holding (G.N.A.H) has been operating since 2015, specialising in project development and structuring, public infrastructure, agriculture, construction and real estate. Headquarters: Almadies, Dakar, Senegal. Over 10 years of experience, 6 global partners (Turkey, China, Russia, USA, Malaysia, UK) and operations in 11 African countries.",
-    history: "G.N.A.H has existed since 2015. In 10 years, we built a network of partners in 6 countries and developed major projects in 11 African countries. In 2025, we celebrate 10 years of excellence.",
-    yayedia: "Modern Residence is our flagship project: 300 high-end villas in Thiès Region, Senegal. Each villa sits on a 225 m² plot. We offer 4 villa types: F3 Economy (83 m² built), F4 Single-Story Mid-Range (106 m²), F4 Duplex High-End (232 m²), and F5 Premium (340 m²). The city includes sports complex, multi-purpose field, children's area, mosque, shopping centre and health district.",
-    f3: "F3 Economy Villa: 225 m² plot, 83 m² built. Layout: child bedroom (12.50 m²), master bedroom (15.65 m²), open kitchen (15.21 m²), living room (20.92 m²), parents bathroom (3 m²), child bathroom (2.35 m²), guest toilet (2 m²). Elegant open-space architecture.",
-    f4pp: "F4 Single-Story Mid-Range Villa: 225 m² plot, 106 m² built. Layout: child bedroom (12.29 m²), master bedroom (15.65 m²), guest room (8.27 m²), kitchen (15.21 m²), double-height living room (20.92 m²), parents/child/guest bathrooms, guest toilet.",
-    f4duplex: "F4 Duplex High-End Villa: 225 m² plot, 232 m² built over 2 levels. Ground floor: guest room (18.24 m²), kitchen (13.98 m²), living room (58.80 m²), guest toilet. Upper floor: child bedroom (18.24 m²), master bedroom (15.96 m²), terrace (40 m²). Large bay windows.",
-    f5: "F5 Premium Villa: 225 m² plot, 340 m² built. Master Room (20 m²) with dressing room (4 m²) and bathroom (4.20 m²), Calacatta marble, kitchen (13.98 m²), living room (58.80 m²), main terrace (66.52 m²) with barbecue and African kitchen, secondary terrace (13.98 m²). Premium materials, unique colour choice for the client.",
-    architecture: "Our architectural philosophy rests on 3 pillars: Functional optimisation, Fluid circulation, Enhancement of natural light. Contemporary Tropical Architecture. An open living space increases surface perception by up to +20% visually. Noble materials: solid wood, natural stone, Calacatta marble, large bay windows.",
-    amenities: "Modern Residence offers: modern sports complex, multi-purpose sports field (football, basketball, handball), secure children's play area, mosque, nearby shopping centre, health district. 100% solar lighting, complete sewerage network, professional waste management with recycling station.",
-    lotissement: "Modern Residence development: 225 m² plots, intelligent road network (wide, perfectly laid), high-performance solar lighting (24/7 security), integrated sanitation, structured waste management. Not just plots — a structured urban project.",
-    services: "Our 6 main services: 1) Property Management. 2) Project Development. 3) Financial Structuring. 4) Public Infrastructure (roads, bridges, ports). 5) Agriculture & Technology. 6) Renewable Energy (solar, wind, hydrogen).",
-    partners: "Global partners: Turkey (real estate, infrastructure, 50+ years), China (roads, mining), Russia (renewable energy), USA (autonomous ports), Malaysia (agriculture, state projects), UK (fundraising, investment banks). African partners in 11 countries.",
-    invest: "Investment capacity: State Projects $50M-$6B, Public/Private $30M-$450M, Private $3M-$20M. Current operations: Dabou lagoon port ($1.7B), Abuja-Lagos highway 467km ($5.7B), Eden programme ($700M), Gabon social centre ($70M).",
-    africa: "Africa represents 23% of Earth's surface, 24.3% of agricultural land, 90% of world platinum reserves, 30% of global solar resources. Africa is the future factory and granary of the world.",
-    price: "For detailed pricing on Modern Residence, contact us on WhatsApp at +221 77 939 84 84. Our team will send you a personalised offer.",
-    reservation: "To book your villa: go to the 'Projects' section and fill in the booking form. Your request will be sent directly via WhatsApp. You can also call our landline: +221 33 838 43 50.",
-    contact: "Landline: +221 33 838 43 50. WhatsApp: +221 77 939 84 84. Email: groupendoyeafricaholding@gmail.com. Office: Almadies, Dakar, Senegal.",
-    immo: "Real estate is a safe, long-term investment. In Senegal, the market is growing strongly. Modern Residence offers high-end villas on 225 m² plots with all modern city amenities.",
-    offsite: "This question seems outside our real estate and development activities. Please contact us on WhatsApp at +221 77 939 84 84 and our team will be happy to assist.",
-    thanks: "Thank you for your trust! At Groupe Ndoye Africa Holding, we do everything to offer you exceptional service.",
-  },
-  es: {
-    greet: ["¡Hola! Soy el asistente inteligente de Groupe Ndoye Africa Holding. Puedo informarle sobre nuestra empresa, la Residencia Moderna, servicios, asociaciones u oportunidades de inversión en África. ¿Cómo puedo ayudarle?"],
-    company: "Groupe Ndoye Africa Holding (G.N.A.H) opera desde 2015, especializada en desarrollo y estructuración de proyectos, infraestructura pública, agricultura, construcción e inmobiliaria. Sede: Almadies, Dakar, Senegal. Más de 10 años de experiencia, 6 socios mundiales.",
-    history: "G.N.A.H existe desde 2015. En 10 años hemos construido una red en 6 países y desarrollado proyectos en 11 países africanos. En 2025 celebramos 10 años de excelencia.",
-    yayedia: "La Residencia Moderna: 300 villas de alto standing en la Región de Thiès, Senegal. Cada villa en parcela de 225 m². 4 tipos: F3 Económica (83 m²), F4 Planta Baja (106 m²), F4 Dúplex (232 m²), F5 Premium (340 m²). Complejo deportivo, campo polideportivo, zona infantil, mezquita, centro comercial y distrito sanitario.",
-    f3: "Villa F3 Económica: 225 m² parcela, 83 m² construidos. Habitación infantil (12,50 m²), dormitorio principal (15,65 m²), cocina abierta (15,21 m²), salón (20,92 m²), baños y aseo visitas.",
-    f4pp: "Villa F4 Planta Baja: 225 m² parcela, 106 m² construidos. Habitación infantil, dormitorio principal, habitación invitados, cocina, salón de doble altura, baños completos.",
-    f4duplex: "Villa F4 Dúplex: 225 m² parcela, 232 m² en 2 niveles. PB: habitación invitados (18,24 m²), cocina (13,98 m²), salón (58,80 m²). Piso: habitación infantil, dormitorio principal, terraza (40 m²).",
-    f5: "Villa F5 Premium: 225 m² parcela, 340 m² construidos. Master Room (20 m²) con vestidor (4 m²) y baño (4,20 m²), mármol Calacatta, salón (58,80 m²), terraza principal (66,52 m²) con barbacoa y cocina africana.",
-    architecture: "Filosofía arquitectónica: Optimización funcional, Fluidez de circulaciones, Valorización de la luz natural. Arquitectura Tropical Contemporánea. Materiales nobles: madera maciza, piedra natural, mármol Calacatta.",
-    amenities: "Residencia Moderna: complejo deportivo, campo polideportivo, zona infantil, mezquita, centro comercial, distrito sanitario. Alumbrado 100% solar, red de saneamiento completa.",
-    lotissement: "Urbanización de la Residencia Moderna: parcelas 225 m², vías amplias, alumbrado solar 24/7, saneamiento integrado, gestión de residuos. Un proyecto urbano estructurado.",
-    services: "6 servicios: Gestión inmobiliaria, Desarrollo de proyectos, Estructuración financiera, Infraestructura pública, Agricultura y Tecnología, Energía renovable.",
-    partners: "Socios mundiales: Turquía, China, Rusia, EE.UU., Malasia, Reino Unido. Presencia en 11 países africanos.",
-    invest: "Capacidad inversión: Proyectos Estado $50M-$6B, Público/Privado $30M-$450M, Privado $3M-$20M.",
-    africa: "África: 23% superficie terrestre, 24,3% tierras agrícolas, 90% reservas platino, 30% recursos solares mundiales.",
-    price: "Para precios detallados, contáctenos en WhatsApp: +221 77 939 84 84.",
-    reservation: "Para reservar, vaya a 'Proyectos' y complete el formulario. También puede llamar al fijo +221 33 838 43 50.",
-    contact: "Teléfono fijo: +221 33 838 43 50. WhatsApp: +221 77 939 84 84. Email: groupendoyeafricaholding@gmail.com. Oficina: Almadies, Dakar, Senegal.",
-    immo: "El mercado inmobiliario en Senegal está en pleno auge. La Residencia Moderna ofrece villas de alto standing en 225 m² con todas las comodidades modernas.",
-    offsite: "Esta pregunta parece estar fuera de nuestras actividades. Contáctenos en WhatsApp: +221 77 939 84 84.",
-    thanks: "¡Gracias por su confianza! En Groupe Ndoye Africa Holding hacemos todo para ofrecerle un servicio excepcional.",
-  },
-  de: {
-    greet: ["Hallo! Ich bin der intelligente Assistent der Groupe Ndoye Africa Holding. Ich kann Ihnen Informationen über unser Unternehmen, die Moderne Residenz, Dienstleistungen, Partnerschaften oder Investitionsmöglichkeiten in Afrika geben. Wie kann ich Ihnen helfen?"],
-    company: "Groupe Ndoye Africa Holding (G.N.A.H) ist seit 2015 auf Projektentwicklung, Infrastruktur, Landwirtschaft, Bau und Immobilien spezialisiert. Hauptsitz: Almadies, Dakar, Senegal. Über 10 Jahre Erfahrung, 6 weltweite Partner.",
-    history: "G.N.A.H existiert seit 2015. In 10 Jahren haben wir ein Netzwerk in 6 Ländern aufgebaut und Projekte in 11 afrikanischen Ländern entwickelt. 2025 feiern wir 10 Jahre Exzellenz.",
-    yayedia: "Die Moderne Residenz: 300 hochwertige Villen in der Thiès-Region, Senegal. Jede Villa auf einem 225 m² Grundstück. 4 Typen: F3 Economy (83 m²), F4 einstöckig (106 m²), F4 Duplex (232 m²), F5 Premium (340 m²). Sportkomplex, Spielfeld, Kinderspielbereich, Moschee, Einkaufszentrum und Gesundheitsbezirk.",
-    f3: "F3 Economy Villa: 225 m² Grundstück, 83 m² Wohnfläche. Kinderzimmer (12,50 m²), Elternzimmer (15,65 m²), offene Küche (15,21 m²), Wohnzimmer (20,92 m²), Elternbad (3 m²), Kinderbad (2,35 m²), Gäste-WC (2 m²).",
-    f4pp: "F4 Einstöckige Villa: 225 m² Grundstück, 106 m² Wohnfläche. Kinderzimmer, Elternzimmer, Gästezimmer, Küche, Wohnzimmer mit doppelter Höhe, vollständige Bäder.",
-    f4duplex: "F4 Duplex Villa: 225 m² Grundstück, 232 m² auf 2 Ebenen. EG: Gästezimmer (18,24 m²), Küche (13,98 m²), Wohnzimmer (58,80 m²). OG: Kinderzimmer, Elternzimmer, Terrasse (40 m²).",
-    f5: "F5 Premium Villa: 225 m² Grundstück, 340 m² Wohnfläche. Master Room (20 m²) mit Ankleidezimmer (4 m²) und Bad (4,20 m²), Calacatta-Marmor, Wohnzimmer (58,80 m²), Hauptterrasse (66,52 m²) mit Grill und afrikanischer Küche.",
-    architecture: "Architektonische Philosophie: Funktionale Optimierung, Fließende Zirkulation, Natürliches Licht. Zeitgenössische tropische Architektur. Edle Materialien: Massivholz, Naturstein, Calacatta-Marmor.",
-    amenities: "Moderne Residenz: Sportkomplex, Mehrzweckspielfeld, Kinderspielbereich, Moschee, Einkaufszentrum, Gesundheitsbezirk. 100% Solarbeleuchtung, vollständige Kanalisation.",
-    lotissement: "Erschließung der Modernen Residenz: 225 m² Grundstücke, breite Straßen, 24/7 Solarbeleuchtung, integrierte Kanalisation. Ein strukturiertes Stadtprojekt.",
-    services: "6 Leistungen: Immobilienverwaltung, Projektentwicklung, Finanzstrukturierung, Öffentliche Infrastruktur, Landwirtschaft & Technologie, Erneuerbare Energien.",
-    partners: "Weltweite Partner: Türkei, China, Russland, USA, Malaysia, Vereinigtes Königreich. Tätig in 11 afrikanischen Ländern.",
-    invest: "Investitionskapazität: Staatliche Projekte $50M-$6Mrd, Öffentlich-Privat $30M-$450M, Privat $3M-$20M.",
-    africa: "Afrika: 23% der Erdoberfläche, 24,3% der Agrarfläche, 90% der Platinreserven, 30% der weltweiten Solarressourcen.",
-    price: "Für detaillierte Preise kontaktieren Sie uns per WhatsApp: +221 77 939 84 84.",
-    reservation: "Um zu buchen, gehen Sie zu 'Projekte' und füllen Sie das Formular aus. Sie können uns auch im Festnetz unter +221 33 838 43 50 erreichen.",
-    contact: "Festnetz: +221 33 838 43 50. WhatsApp: +221 77 939 84 84. E-Mail: groupendoyeafricaholding@gmail.com. Büro: Almadies, Dakar, Senegal.",
-    immo: "Immobilien sind eine sichere langfristige Investition. In Senegal wächst der Markt stark. Die Moderne Residenz bietet hochwertige Villen auf 225 m² Grundstücken.",
-    offsite: "Diese Frage liegt außerhalb unserer Aktivitäten. Bitte kontaktieren Sie uns per WhatsApp: +221 77 939 84 84.",
-    thanks: "Danke für Ihr Vertrauen! Bei Groupe Ndoye Africa Holding tun wir alles für einen außergewöhnlichen Service.",
-  },
+  related: { fr: 'Questions liées', en: 'Related questions', es: 'Preguntas relacionadas', de: 'Ähnliche Fragen', zh: '相关问题' },
+  suggest: { fr: 'Suggestions', en: 'Suggestions', es: 'Sugerencias', de: 'Vorschläge', zh: '推荐问题' },
+  wa: { fr: 'Continuer sur WhatsApp', en: 'Continue on WhatsApp', es: 'Continuar en WhatsApp', de: 'Weiter auf WhatsApp', zh: '在 WhatsApp 上继续' },
+  close: { fr: 'Fermer', en: 'Close', es: 'Cerrar', de: 'Schließen', zh: '关闭' },
+  send: { fr: 'Envoyer', en: 'Send', es: 'Enviar', de: 'Senden', zh: '发送' },
 };
+const tr = (key, lang) => T[key][lang] || T[key].fr;
+const START = ['residence', 'villas', 'prix', 'investir', 'titre-foncier', 'contact'];
 
-function getReply(msg, lang) {
-  const m = msg.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-  const kb = KB[lang] || KB.fr;
-  const has = (...w) => w.some(x => m.includes(x));
+/** Texte enrichi minimal et sûr : **gras**, _italique_, [lien](url), listes « - ». Aucun HTML injecté. */
+function inline(text, key, onNavigate) {
+  const out = [];
+  const re = /\*\*(.+?)\*\*|_(.+?)_|\[([^\]]+)\]\(([^)\s]+)\)/g;
+  let last = 0; let m; let i = 0;
+  while ((m = re.exec(text))) {
+    if (m.index > last) out.push(text.slice(last, m.index));
+    if (m[1]) out.push(<strong key={`${key}b${i++}`}>{m[1]}</strong>);
+    else if (m[2]) out.push(<em key={`${key}i${i++}`}>{m[2]}</em>);
+    else {
+      const href = m[4];
+      if (href.startsWith('/')) out.push(<Link key={`${key}l${i++}`} to={href} onClick={onNavigate}>{m[3]}</Link>);
+      else if (/^(https:|tel:|mailto:)/.test(href)) out.push(<a key={`${key}a${i++}`} href={href} target="_blank" rel="noopener noreferrer">{m[3]}</a>);
+      else out.push(m[3]);
+    }
+    last = re.lastIndex;
+  }
+  if (last < text.length) out.push(text.slice(last));
+  return out;
+}
 
-  if (has('bonjour','salut','hello','hi','hola','guten','hallo','bonsoir','coucou','yo','bonne journee')) return kb.greet[0];
-  if (has('merci','thank','gracias','danke','super','parfait','excellent','bravo','bien joue')) return kb.thanks;
-  if (has('gnah','entreprise','company','empresa','unternehmen','qui etes','presentez','about','acerca','qui sommes','histoire','2015','fondee','creee','experience','ans')) return kb.company + '\n\n' + kb.history;
-  if (has('yaye dia','moderne','modern','现代','residence','residencia','residenz','300 villa','programme immobilier','cite yaye') && !has('f3','f4','f5','duplex','plein pied')) return kb.yayedia;
-  if (has('f3','economique','economy','economica','economy villa','type f3')) return kb.f3;
-  if (has('duplex','f4 dup','villa duplex')) return kb.f4duplex;
-  if (has('f4','plein pied','single story','planta baja','einstockig','moyen standing','mid range','f4 plein')) return kb.f4pp;
-  if (has('f5','haut standing','premium','tres haut','very high','muy alto','master room','master','dressing','calacatta')) return kb.f5;
-  if (has('architecture','architectu','philosophie','open space','plan','surface','bati','conception')) return kb.architecture;
-  if (has('materiau','material','bois','marbre','calacatta','couleur','color','finition','noble','luxe','interieur')) return kb.architecture;
-  if (has('commodite','amenite','amenity','comodidad','sport','mosquee','mosque','commercial','sante','enfant','enfants','piscine','loisir')) return kb.amenities;
-  if (has('lotissement','parcelle','plot','voirie','eclairage','solaire','assainissement','dechet','waste','route')) return kb.lotissement;
-  if (has('service','prestation','gestion','infrastructure','energie','renouvelable','agriculture','agri')) return kb.services;
-  if (has('partenaire','partner','socio','turquie','turkey','chine','china','russie','russia','usa','malaisie','royaume','uk','mondial','international')) return kb.partners;
-  if (has('invest','investir','capital','financement','budget','montant','milliard','million','projet','operation','dabou','abuja','eden','gabon')) return kb.invest;
-  if (has('afrique','africa','continent','platine','solaire','ressource','potentiel','grenier')) return kb.africa;
-  if (has('prix','tarif','price','cout','combien','how much','cuanto','preis','payer','cout')) return kb.price;
-  if (has('reserver','reserv','book','reservar','buchen','acheter','buy','comprar','kaufen','commande')) return kb.reservation;
-  if (has('contact','contacter','joindre','telephone','email','adresse','bureau','whatsapp','numero','appeler')) return kb.contact;
-  if (has('immobilier','real estate','bienes raices','immobilien','maison','appartement','logement','terrain','achat','vente','location','loyer')) return kb.immo;
-  return kb.offsite;
+function RichText({ text, onNavigate }) {
+  const lines = String(text || '').split('\n');
+  const blocks = [];
+  let items = null;
+  lines.forEach((line, n) => {
+    const li = line.match(/^\s*[-•]\s+(.*)$/);
+    if (li) { (items = items || []).push(<li key={n}>{inline(li[1], `l${n}`, onNavigate)}</li>); return; }
+    if (items) { blocks.push(<ul key={`u${n}`}>{items}</ul>); items = null; }
+    if (line.trim()) blocks.push(<p key={n}>{inline(line, `p${n}`, onNavigate)}</p>);
+  });
+  if (items) blocks.push(<ul key="uend">{items}</ul>);
+  return <>{blocks}</>;
 }
 
 const RobotSVG = ({ size=24, color='currentColor' }) => (
@@ -176,123 +100,160 @@ const WASvg = () => (
 );
 
 export default function FloatingButtons() {
-  const { SITE } = useContent();
+  const content = useContent();
+  const { SITE } = content;
   const { lang } = useLang();
-  const [open, setOpen]   = useState(false);
-  const [msgs, setMsgs]   = useState([]);
+  const [open, setOpen] = useState(false);
+  const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
+  const [entries, setEntries] = useState(ASSISTANT_KB);
+  const [lastCode, setLastCode] = useState('');
   const endRef = useRef(null);
+  const loadedRef = useRef(false);
+  const timerRef = useRef(null);
+
+  // Fiches à jour depuis l'administration, chargées à la première ouverture (copie intégrée sinon).
+  useEffect(() => {
+    if (!open || loadedRef.current) return;
+    loadedRef.current = true;
+    let alive = true;
+    getAssistantEntries()
+      .then((list) => { if (alive && Array.isArray(list) && list.length >= 5) setEntries(list); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [open]);
+
+  const index = useMemo(() => prepare(entries), [entries]);
+  const byCode = useMemo(() => Object.fromEntries(entries.map((e) => [e.code, e])), [entries]);
 
   useEffect(() => {
-    const kb = KB[lang] || KB.fr;
-    setMsgs([{ from:'bot', text: kb.greet[0] }]);
+    setMsgs([{ from: 'bot', kind: 'greet', suggestions: START }]);
+    setLastCode('');
   }, [lang]);
 
+  useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' }); }, [msgs, typing]);
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior:'smooth' });
-  }, [msgs, typing]);
+    const timer = timerRef;
+    return () => clearTimeout(timer.current);
+  }, []);
+
+  const reply = (userText, forcedCode) => {
+    setMsgs((p) => [...p, { from: 'user', text: userText }]);
+    setTyping(true);
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => {
+      let botMsg;
+      if (forcedCode && byCode[forcedCode]) {
+        const related = findAnswer(userText, index, { lastCode }).related.filter((e) => e.code !== forcedCode);
+        botMsg = { from: 'bot', code: forcedCode, suggestions: related.map((e) => e.code) };
+      } else {
+        const r = findAnswer(userText, index, { lastCode });
+        botMsg = r.entry
+          ? { from: 'bot', code: r.entry.code, suggestions: r.related.map((e) => e.code) }
+          : { from: 'bot', kind: 'notFound', suggestions: (r.related.length ? r.related.map((e) => e.code) : START).slice(0, 4) };
+      }
+      if (botMsg.code) setLastCode(botMsg.code);
+      setTyping(false);
+      setMsgs((p) => [...p, botMsg]);
+    }, 450 + Math.random() * 400);
+  };
 
   const send = () => {
-    const txt = input.trim();
-    if (!txt) return;
-    setMsgs(p => [...p, { from:'user', text:txt }]);
+    const txt = input.trim().slice(0, 500);
+    if (!txt || typing) return;
     setInput('');
-    setTyping(true);
-    setTimeout(() => {
-      const reply = getReply(txt, lang);
-      setTyping(false);
-      setMsgs(p => [...p, { from:'bot', text:reply }]);
-    }, 700 + Math.random()*500);
+    reply(txt);
   };
 
-  const quickQ = {
-    fr: ['Résidence Moderne','Nos services','Investir','Contact'],
-    en: ['Modern Residence','Our services','Invest','Contact'],
-    es: ['Residencia Moderna','Nuestros servicios','Invertir','Contacto'],
-    de: ['Moderne Residenz','Unsere Dienste','Investieren','Kontakt'],
+  const ask = (code) => {
+    const e = byCode[code];
+    if (!e || typing) return;
+    reply(e.question?.[lang] || e.question?.fr || code, code);
   };
 
-  const sendQuick = (q) => {
-    setMsgs(p => [...p, { from:'user', text:q }]);
-    setTyping(true);
-    setTimeout(() => {
-      setTyping(false);
-      setMsgs(p => [...p, { from:'bot', text: getReply(q, lang) }]);
-    }, 600);
+  const textOf = (m) => {
+    if (m.kind === 'greet') return tr('greet', lang);
+    if (m.kind === 'notFound') return fillTemplate(tr('notFound', lang), content, lang);
+    const e = byCode[m.code];
+    return e ? fillTemplate(e.answer?.[lang] || e.answer?.fr || '', content, lang) : '';
   };
 
-  const waUrl = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(typeof SITE.waMsg === 'object' ? (SITE.waMsg[lang]||SITE.waMsg.fr) : SITE.waMsg)}`;
-  const ph = { fr:'Posez votre question...', en:'Ask your question...', es:'Haga su pregunta...', de:'Ihre Frage...' };
-  const titles = { fr:'Assistant GNAH', en:'GNAH Assistant', es:'Asistente GNAH', de:'GNAH-Assistent' };
-  const online = { fr:'En ligne', en:'Online', es:'En línea', de:'Online' };
+  const waText = typeof SITE.waMsg === 'object' ? (SITE.waMsg[lang] || SITE.waMsg.fr) : SITE.waMsg;
+  const waUrl = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(waText || '')}`;
+  // « Continuer sur WhatsApp » reprend la dernière question du visiteur.
+  const lastUser = [...msgs].reverse().find((m) => m.from === 'user');
+  const waContinue = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent([waText, lastUser?.text].filter(Boolean).join('\n\n'))}`;
+  const closeChat = () => setOpen(false);
 
   return (
     <>
       {open && (
-        <div className="ai-chat">
+        <div className="ai-chat" role="dialog" aria-label={tr('title', lang)}>
           <div className="ai-header">
-            <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-              <div style={{ color:'var(--navy)' }}><RobotSVG size={28} color="var(--navy)"/></div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ color: 'var(--navy)' }}><RobotSVG size={28} color="var(--navy)" /></div>
               <div>
-                <div className="ai-header-title">{titles[lang]||titles.fr}</div>
-                <div style={{ fontSize:'.54rem', color:'rgba(5,8,16,.55)', fontFamily:'var(--f-body)', marginTop:1 }}>
-                  <span style={{ display:'inline-block', width:6, height:6, borderRadius:'50%', background:'#16a34a', marginRight:4, verticalAlign:'middle' }}/>
-                  {online[lang]||online.fr}
-                </div>
+                <div className="ai-header-title">{tr('title', lang)}</div>
+                <div className="ai-online"><span />{tr('online', lang)}</div>
               </div>
             </div>
-            <button className="ai-close" onClick={() => setOpen(false)} aria-label="Fermer">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <button className="ai-close" onClick={closeChat} aria-label={tr('close', lang)}>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--navy)" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
             </button>
           </div>
 
-          <div className="ai-msgs">
-            {msgs.map((m,i) => (
-              <div key={i} className={`ai-msg ${m.from}`} style={{ whiteSpace:'pre-line' }}>{m.text}</div>
+          <div className="ai-msgs" aria-live="polite">
+            {msgs.map((m, i) => (
+              <div key={i} className={`ai-turn ${m.from}`}>
+                <div className={`ai-msg ${m.from}`}>
+                  {m.from === 'user' ? m.text : <RichText text={textOf(m)} onNavigate={closeChat} />}
+                </div>
+                {m.from === 'bot' && i === msgs.length - 1 && !typing && m.suggestions?.length > 0 && (
+                  <div className="ai-suggest">
+                    <div className="ai-suggest__label">{tr(m.kind === 'greet' ? 'suggest' : 'related', lang)}</div>
+                    {m.suggestions.map((c) => byCode[c]).filter(Boolean).slice(0, 4).map((e) => (
+                      <button key={e.code} type="button" className="ai-chip" onClick={() => ask(e.code)}>
+                        {e.question?.[lang] || e.question?.fr}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
             {typing && (
-              <div className="ai-msg bot" style={{ display:'flex', gap:4, padding:'10px 14px' }}>
-                {[0,1,2].map(i => (
-                  <span key={i} style={{ width:7, height:7, background:'var(--gold)', borderRadius:'50%', display:'inline-block', animation:`dotB .9s ${i*.18}s ease-in-out infinite` }}/>
-                ))}
+              <div className="ai-msg bot ai-typing">
+                {[0, 1, 2].map((i) => <span key={i} style={{ animationDelay: `${i * 0.18}s` }} />)}
               </div>
             )}
-            <div ref={endRef}/>
+            <div ref={endRef} />
           </div>
 
           <div className="ai-input-row">
-            <input className="ai-input" value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => e.key==='Enter' && send()} placeholder={ph[lang]||ph.fr} disabled={typing}/>
-            <button className="ai-send" onClick={send} disabled={typing||!input.trim()}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            <input className="ai-input" value={input} maxLength={500} onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && send()} placeholder={tr('ph', lang)} aria-label={tr('ph', lang)} />
+            <button className="ai-send" onClick={send} disabled={typing || !input.trim()} aria-label={tr('send', lang)}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></svg>
             </button>
           </div>
 
-          <div style={{ padding:'7px 12px', borderTop:'var(--border-gold)', display:'flex', gap:5, flexWrap:'wrap' }}>
-            {(quickQ[lang]||quickQ.fr).map((q,i) => (
-              <button key={i} onClick={() => sendQuick(q)}
-                style={{ padding:'4px 9px', background:'rgba(201,168,76,.1)', border:'1px solid rgba(201,168,76,.22)', color:'var(--gold)', fontFamily:'var(--f-display)', fontSize:'.54rem', letterSpacing:'.07em', cursor:'pointer', transition:'background .2s', borderRadius:2 }}
-                onMouseEnter={e => e.currentTarget.style.background='rgba(201,168,76,.2)'}
-                onMouseLeave={e => e.currentTarget.style.background='rgba(201,168,76,.1)'}
-              >{q}</button>
-            ))}
-          </div>
+          <a className="ai-wa" href={waContinue} target="_blank" rel="noopener noreferrer">
+            <WASvg />{tr('wa', lang)}
+          </a>
         </div>
       )}
 
       <div className="float-ai">
-        <button className="float-btn float-btn-ai" onClick={() => setOpen(o=>!o)} title={titles[lang]||titles.fr}>
-          <RobotSVG size={26} color="var(--gold)"/>
+        <button className="float-btn float-btn-ai" onClick={() => setOpen((o) => !o)} title={tr('title', lang)} aria-label={tr('title', lang)} aria-expanded={open}>
+          <RobotSVG size={26} color="var(--gold)" />
         </button>
       </div>
 
       <div className="float-wa">
-        <a href={waUrl} target="_blank" rel="noopener noreferrer" className="float-btn float-btn-wa" title="WhatsApp">
-          <WASvg/>
+        <a href={waUrl} target="_blank" rel="noopener noreferrer" className="float-btn float-btn-wa" title="WhatsApp" aria-label="WhatsApp">
+          <WASvg />
         </a>
       </div>
-
-      <style>{`@keyframes dotB{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}`}</style>
     </>
   );
 }
