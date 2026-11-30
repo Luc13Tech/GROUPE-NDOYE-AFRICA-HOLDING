@@ -6,9 +6,9 @@
 export const SITE = {
   name:       'Groupe Ndoye Africa Holding',
   short:      'G.N.A.H',
-  phone:      '+221 77 939 84 84',
+  phone:      '+221 77 972 92 92',
   phoneFixed: '+221 33 838 43 50',
-  whatsapp:   '221779398484',
+  whatsapp:   '221779729292',
   email:      'Contact@groupendoyeafrica.com',
   address_fr: 'Almadies, Dakar, Sénégal',
   // Bureau des Almadies : position sur la carte et lien Google Maps
