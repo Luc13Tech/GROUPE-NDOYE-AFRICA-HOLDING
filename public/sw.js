@@ -1,6 +1,6 @@
 // GNAH Service Worker — Network First Strategy
-const CACHE_NAME = 'gnah-v31';
-const STATIC_CACHE = 'gnah-static-v31';
+const CACHE_NAME = 'gnah-v32';
+const STATIC_CACHE = 'gnah-static-v32';
 
 const STATIC_ASSETS = [
   '/Images/logo/gnah-logo.png',

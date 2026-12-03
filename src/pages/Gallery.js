@@ -13,6 +13,7 @@ const CATEGORIES = [
   { id:'interior', fr:'Intérieur',     en:'Interior',     es:'Interior',    de:'Innen' },
   { id:'plans',    fr:'Plans 3D',      en:'3D Plans',     es:'Planos 3D',   de:'3D Pläne' },
   { id:'buildings',fr:'Immeubles',     en:'Buildings',    es:'Edificios',   de:'Gebäude' },
+  { id:'amenities',fr:'Commodités',    en:'Amenities',    es:'Comodidades', de:'Annehmlichkeiten' },
 ];
 
 // Lightbox component
@@ -95,7 +96,7 @@ export default function Gallery() {
       <section style={{ background:'var(--gray-50)', padding:'32px 0', borderBottom:'1px solid var(--gray-200)' }}>
         <div className="container">
           <div style={{ display:'flex', gap:8, flexWrap:'wrap', justifyContent:'center' }}>
-            {CATEGORIES.map(cat => (
+            {CATEGORIES.filter(c => c.id === 'all' || GALLERY_ITEMS.some(i => i.cat === c.id)).map(cat => (
               <button
                 key={cat.id}
                 onClick={() => setActiveCat(cat.id)}
