@@ -66,7 +66,7 @@ function PageMeta() {
 function PageTracker() {
   const { pathname } = useLocation();
   const { lang } = useLang();
-  useEffect(() => { trackPage(pathname, lang); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { trackPage(pathname, lang); }, [pathname, lang]); // une seule fois par page (voir trackPage)
   return null;
 }
 
