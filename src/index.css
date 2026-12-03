@@ -1896,3 +1896,69 @@ h1, h2, h3, h4, p {
 @media (max-width: 900px) {
   .split-form { grid-template-columns: 1fr; gap: 40px !important; }
 }
+
+/* ── Compte client : icône du menu, menu mobile et page « Mon espace » ── */
+.nav__account {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: .9;
+  transition: background .25s, color .25s, opacity .25s, transform .25s var(--ease);
+  -webkit-tap-highlight-color: transparent;
+}
+.nav__account:hover,
+.nav__account:focus-visible { opacity: 1; background: rgba(127,127,127,.16); }
+.nav__account.is-in { border-color: transparent; }
+.nav__initials {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--terra);
+  color: var(--ivory);
+  font: 600 .74rem var(--font);
+  letter-spacing: .06em;
+  flex: none;
+}
+.nav__account .nav__initials { width: 100%; height: 100%; }
+.menu__account {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 auto 14px;
+  padding: 9px 18px 9px 10px;
+  border: 1px solid rgba(247,244,238,.3);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ivory);
+  font: .9rem var(--font);
+  text-decoration: none;
+  cursor: pointer;
+  text-align: left;
+}
+.menu__account:hover { background: rgba(247,244,238,.1); }
+.menu__account .nav__initials { width: 28px; height: 28px; font-size: .66rem; }
+.menu__account svg { margin-left: 4px; }
+.account-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 32px);
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .account-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 639px) {
+  .nav__account { width: 36px; height: 36px; }
+  .nav__account svg { width: 18px; height: 18px; }
+}

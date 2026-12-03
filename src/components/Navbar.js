@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useLang } from '../hooks/useLang';
 import { useContent } from '../services/ContentProvider';
 import { LANGS, makeTl } from '../utils/i18n';
+import { AccountButton, AccountIcon, useAccount } from './RequestGate';
 
 const PRIMARY = ['services', 'projets', 'partenaires', 'entreprises', 'investisseurs', 'about'];
 const MORE = ['engagements', 'collaboration', 'galerie', 'videos'];
@@ -12,6 +13,7 @@ export default function Navbar() {
   const { NAV, SITE } = useContent();
   const { pathname } = useLocation();
   const tl = makeTl(lang);
+  const account = useAccount();
 
   const [solid, setSolid] = useState(false);
   const [open, setOpen] = useState(false);
@@ -105,6 +107,8 @@ export default function Navbar() {
             </div>
           </div>
 
+          <AccountButton />
+
           {contact && (
             <Link to={contact.path} className="btn btn--sm nav__cta">
               {label(contact)}
@@ -135,6 +139,17 @@ export default function Navbar() {
             </button>
           ))}
         </div>
+        {account.user ? (
+          <Link to="/mon-espace" className="menu__account" tabIndex={open ? 0 : -1}>
+            <span className="nav__initials">{account.user.name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()}</span>
+            {tl('Mon espace', 'My account', 'Mi espacio', 'Mein Bereich', '我的空间')}
+          </Link>
+        ) : (
+          <button type="button" className="menu__account" tabIndex={open ? 0 : -1} onClick={() => { setOpen(false); account.openAccount(); }}>
+            <AccountIcon size={18} />
+            {tl('Se connecter / Créer un compte', 'Sign in / Create an account', 'Iniciar sesión / Crear cuenta', 'Anmelden / Konto erstellen', '登录 / 创建账户')}
+          </button>
+        )}
         <a className="btn btn--light" href={wa} target="_blank" rel="noopener noreferrer" tabIndex={open ? 0 : -1}>
           {tl('Écrire sur WhatsApp', 'Message us on WhatsApp', 'Escribir por WhatsApp', 'Per WhatsApp schreiben', '通过WhatsApp联系')}
         </a>

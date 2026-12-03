@@ -465,6 +465,11 @@ a.ads__card:hover img {
     order: -1;
     padding-left: 0;
   }
+
+  /* Cadre décoratif : reste dans l'écran sur téléphone et tablette (pas de défilement horizontal). */
+  .about__frame {
+    right: 0;
+  }
 }
 
 /* ── Résidence Moderne : cube interactif ── */

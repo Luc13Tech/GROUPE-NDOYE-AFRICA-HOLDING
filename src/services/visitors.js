@@ -52,17 +52,24 @@ export function readProfile() {
   }
 }
 export function saveProfile(p) { store.set(PROFILE_KEY, JSON.stringify({ name: p.name, email: p.email, phone: p.phone || '', country: p.country || '' })); }
+export function clearProfile() { try { localStorage.removeItem(PROFILE_KEY); } catch { /* sans conséquence */ } }
 
-async function post(path, payload) {
+// Appels à l'API : le cookie de l'espace client (httpOnly, posé par l'API) accompagne chaque appel.
+async function call(path, { method = 'GET', body } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const res = await fetch(`${API_BASE_URL}${path}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(payload), credentials: 'omit', signal: controller.signal,
+      method,
+      headers: { Accept: 'application/json', ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: 'include',
+      signal: controller.signal,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const err = new Error(data.error || `Erreur ${res.status}`);
+      err.status = res.status;
       err.details = data.details;
       throw err;
     }
@@ -71,6 +78,14 @@ async function post(path, payload) {
     clearTimeout(timer);
   }
 }
+const post = (path, payload) => call(path, { method: 'POST', body: payload });
 
-export const registerUser = (contact, lang) => post('/api/visitors/register', { contact, consent: true, lang, website: '' });
+export const registerUser = (contact, lang) => post('/api/client/register', { contact, consent: true, lang, website: '' });
 export const postRequest = (payload) => post('/api/requests', { ...payload, website: '' });
+
+// Espace client (connexion par code reçu par e-mail).
+export const clientMe = () => call('/api/client/me');
+export const requestCode = (email, lang) => post('/api/client/code', { email, lang });
+export const verifyCode = (email, code) => post('/api/client/verify', { email, code });
+export const updateMe = (data) => call('/api/client/me', { method: 'PATCH', body: data });
+export const logoutClient = () => post('/api/client/logout', {});

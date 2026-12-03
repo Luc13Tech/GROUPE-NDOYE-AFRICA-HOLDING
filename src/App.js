@@ -20,6 +20,7 @@ import Gallery from './pages/Gallery';
 import Videos from './pages/Videos';
 import Entreprises from './pages/Entreprises';
 import AdminMoved from './pages/AdminMoved';
+import Account from './pages/Account';
 import { RequestProvider } from './components/RequestGate';
 import { trackPage } from './services/visitors';
 
@@ -42,16 +43,20 @@ function PageMeta() {
   useEffect(() => {
     const item = (NAV || []).find((n) => n.path === pathname);
     const name = SITE.name || 'Groupe Ndoye Africa Holding';
+    const isPrivate = pathname === '/mon-espace'; // espace client : jamais indexé
+    const privateTitle = { fr: 'Mon espace', en: 'My account', es: 'Mi espacio', de: 'Mein Bereich', zh: '我的空间' };
     document.title =
       pathname === '/'
         ? `${name} — ${TAGLINE[lang] || TAGLINE.fr || ''}`
-        : `${item ? item[lang] || item.fr : name} — ${name}`;
+        : isPrivate
+          ? `${privateTitle[lang] || privateTitle.fr} — ${name}`
+          : `${item ? item[lang] || item.fr : name} — ${name}`;
     document.documentElement.lang = lang === 'zh' ? 'zh-Hans' : lang;
 
     const intro = (COMPANY_INTRO && (COMPANY_INTRO[lang] || COMPANY_INTRO.fr)) || '';
     const description = intro.length > 158 ? `${intro.slice(0, 155).trimEnd()}…` : intro;
     setTag('meta[name="description"]', () => Object.assign(document.createElement('meta'), { name: 'description' }), { content: description });
-    setTag('meta[name="robots"]', () => Object.assign(document.createElement('meta'), { name: 'robots' }), { content: 'index, follow' });
+    setTag('meta[name="robots"]', () => Object.assign(document.createElement('meta'), { name: 'robots' }), { content: isPrivate ? 'noindex, nofollow' : 'index, follow' });
     setTag('link[rel="canonical"]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }), { href: `${ORIGIN}${pathname}` });
   }, [pathname, lang, NAV, SITE, TAGLINE, COMPANY_INTRO]);
 
@@ -107,6 +112,7 @@ export default function App() {
               <Route path="/contact" element={<Contact />} />
               <Route path="/galerie" element={<Gallery />} />
               <Route path="/videos" element={<Videos />} />
+              <Route path="/mon-espace" element={<Account />} />
             </Route>
 
             {/* L'administration est un espace séparé : https://api.groupendoyeafrica.com */}
