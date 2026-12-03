@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { useLang } from '../hooks/useLang';
 function useW(){const[w,sw]=React.useState(window.innerWidth);React.useEffect(()=>{const h=()=>sw(window.innerWidth);window.addEventListener('resize',h);return()=>window.removeEventListener('resize',h);},[]);return w;}
 import { useContent } from '../services/ContentProvider';
+import { useProfile, useRequest } from '../components/RequestGate';
 import PageHero from '../components/PageHero';
 
 function useInView(t=.12){const r=useRef(null);const[v,sv]=useState(false);useEffect(()=>{const o=new IntersectionObserver(([e])=>{if(e.isIntersecting){sv(true);o.disconnect();}},{threshold:t});if(r.current)o.observe(r.current);return()=>o.disconnect();},[t]);return[r,v];}
@@ -38,17 +39,22 @@ export default function Contact() {
 
   const wm = typeof SITE.waMsg==='object' ? (SITE.waMsg[lang]||SITE.waMsg.fr) : SITE.waMsg;
 
-  const submit = () => {
+  // Envoi vers l'administration (rubrique « Demandes ») ; inscription express à la première demande.
+  const sendRequest = useRequest();
+  const profile = useProfile();
+  const [sendState, setSendState] = useState('');
+  useEffect(() => { if (profile) setForm((f) => ({ ...f, nom: f.nom || profile.name, email: f.email || profile.email, tel: f.tel || profile.phone, pays: f.pays || profile.country })); }, [profile]);
+  const submit = async () => {
     if (!form.nom || !form.msg) return;
-    const msg = `${tl('Bonjour', 'Hello', 'Hola', 'Hallo','您好')}, ${tl('je m\'appelle', 'my name is', 'me llamo', 'ich heiße','我的名字是')} ${form.nom}${form.pays ? ` (${form.pays})` : ''}.
-${tl('Objet', 'Subject', 'Asunto', 'Betreff','主题')}: ${form.objet || 'N/A'}.
-${tl('Téléphone', 'Phone', 'Teléfono', 'Telefon','电话')}: ${form.tel || 'N/A'}.
-Email: ${form.email || 'N/A'}.
-
-${form.msg}`;
-    window.open(`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank');
-    setSent(true);
-    setTimeout(() => { setSent(false); setForm({ nom:'', email:'', tel:'', pays:'', objet:'', msg:'' }); }, 4000);
+    setSendState('sending');
+    try {
+      await sendRequest({ type:'contact', subject: form.objet, message: form.msg, contact:{ name: form.nom, email: form.email, phone: form.tel, country: form.pays } });
+      setSendState('');
+      setSent(true);
+      setTimeout(() => { setSent(false); setForm((f) => ({ ...f, objet:'', msg:'' })); }, 6000);
+    } catch (err) {
+      setSendState(err && err.cancelled ? '' : 'error');
+    }
   };
 
   // Carte centrée sur le bureau (coordonnées gérées dans l'administration, sinon celles du site).
@@ -155,7 +161,7 @@ ${form.msg}`;
               {sent && (
                 <div style={{ background:'rgba(52,211,153,.08)', border:'1px solid rgba(52,211,153,.3)', color:'#34d399', padding:'12px 16px', marginBottom:18, fontSize:'.82rem', fontFamily:'var(--f-display)', letterSpacing:'.06em', display:'flex', alignItems:'center', gap:8 }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="20,6 9,17 4,12"/></svg>
-                  {tl('Message envoyé ! Redirection WhatsApp...', 'Message sent! WhatsApp redirect...', '¡Mensaje enviado! Redirigiendo a WhatsApp...', 'Nachricht gesendet! WhatsApp-Weiterleitung...','消息已发送！正在跳转至WhatsApp...')}
+                  {tl('Demande envoyée ! Nous vous répondrons très vite par e-mail.', 'Request sent! We will reply to you by e-mail very soon.', '¡Solicitud enviada! Le responderemos muy pronto por correo.', 'Anfrage gesendet! Wir antworten Ihnen in Kürze per E-Mail.', '申请已发送！我们将尽快通过电子邮件回复您。')}
                 </div>
               )}
 
@@ -188,10 +194,10 @@ ${form.msg}`;
                 </div>
               </div>
 
-              <button onClick={submit} className="btn btn-wa"
+              {sendState === 'error' && <p role="alert" style={{ color:'#b3452f', fontSize:'.85rem', margin:'14px 0 0' }}>{tl('Envoi impossible pour le moment. Réessayez dans un instant ou écrivez-nous sur WhatsApp.', 'Sending failed. Please try again or write to us on WhatsApp.', 'No se pudo enviar. Inténtelo de nuevo o escríbanos por WhatsApp.', 'Senden fehlgeschlagen. Bitte erneut versuchen oder per WhatsApp schreiben.', '发送失败，请重试或通过 WhatsApp 联系我们。')}</p>}
+              <button onClick={submit} disabled={sendState === 'sending'} className="btn"
                 style={{ marginTop:22, width:'100%', justifyContent:'center', padding:'14px' }}>
-                <WAIcon/>
-                {tl('Envoyer via WhatsApp', 'Send via WhatsApp', 'Enviar por WhatsApp', 'Per WhatsApp senden','通过WhatsApp发送')}
+                {sendState === 'sending' ? tl('Envoi…', 'Sending…', 'Enviando…', 'Senden…', '发送中…') : tl('Envoyer ma demande', 'Send my request', 'Enviar mi solicitud', 'Anfrage senden','发送我的申请')}
               </button>
 
               <p style={{ marginTop:12, fontSize:'.74rem', color:'rgba(200,195,186,.3)', textAlign:'center', fontFamily:'var(--f-display)', letterSpacing:'.06em' }}>

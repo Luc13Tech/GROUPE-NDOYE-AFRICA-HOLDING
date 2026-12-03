@@ -20,6 +20,8 @@ import Gallery from './pages/Gallery';
 import Videos from './pages/Videos';
 import Entreprises from './pages/Entreprises';
 import AdminMoved from './pages/AdminMoved';
+import { RequestProvider } from './components/RequestGate';
+import { trackPage } from './services/visitors';
 
 const ORIGIN = 'https://groupendoyeafrica.com';
 
@@ -60,6 +62,14 @@ function PageMeta() {
   return null;
 }
 
+// Comptage anonyme des pages vues (statistiques de l'administration).
+function PageTracker() {
+  const { pathname } = useLocation();
+  const { lang } = useLang();
+  useEffect(() => { trackPage(pathname, lang); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 function Layout() {
   const { pathname } = useLocation();
   return (
@@ -81,6 +91,8 @@ export default function App() {
       <ContentProvider>
         <BrowserRouter>
           <PageMeta />
+          <PageTracker />
+          <RequestProvider>
           <Routes>
             <Route element={<Layout />}>
               <Route path="/" element={<Home />} />
@@ -102,6 +114,7 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+          </RequestProvider>
           <Analytics />
         </BrowserRouter>
       </ContentProvider>
